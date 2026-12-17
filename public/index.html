@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Новорічний квіз про українські новорічні традиції</title>
+<meta name="claude:search" content="Інтерактивний новорічний квіз у стилі Kahoot про українські новорічні традиції: маланка, коляда, щедрівка, дідух. Ведучий запускає гру, гравці приєднуються з телефонів, відповідають за 30 секунд, бачать пояснення та динамічний рейтинг із конфеті у фіналі. Великі шрифти, святкова зимова тема.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#1b0f1f;--card:#2d1a33;--gold:#ffd166;--txt:#fff8ec;--red:#c62828;--blue:#1565c0;--yellow:#ffd54f;--green:#2e7d32;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+html{height:100%;overflow:hidden}
+body{margin:0;height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));overflow:hidden;display:flex;flex-direction:column;font-family:"Segoe UI",Roboto,Arial,sans-serif;line-height:1.3;color:var(--txt);background:radial-gradient(circle at 50% 0,#4a1f3d 0,var(--bg) 70%) fixed}
+#snow,#conf{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#snow{z-index:0}#conf{z-index:5}
+.band{height:22px;background:repeating-linear-gradient(90deg,#c62828 0 16px,#fff8ec 16px 20px,#111 20px 36px,#fff8ec 36px 40px)}
+.band{flex:none;height:14px}#app{position:relative;z-index:1;flex:1;min-height:0;width:100%;max-width:1400px;margin:0 auto;padding:6px 14px;text-align:center;overflow:hidden;display:flex;flex-direction:column}
+#app>:first-child{margin-top:auto}#app>:last-child{margin-bottom:auto}
+h1{font-size:1.5em;margin:.3em 0;color:var(--gold);text-shadow:0 3px 0 #000}
+h2{font-size:1.25em;margin:.3em 0;color:var(--gold)}
+.card{background:var(--card);border:4px solid var(--gold);border-radius:24px;padding:.8em 1em;margin:.6em 0}
+.btn{font:inherit;font-weight:800;min-height:68px;padding:.5em 1.4em;border-radius:20px;border:4px solid #fff;background:var(--gold);color:#3a0d0d;cursor:pointer;margin:.4em}
+.btn:disabled{opacity:.55;cursor:default}
+.btn:focus-visible,.ans:focus-visible,input:focus-visible{outline:6px solid #fff;outline-offset:3px}
+input{font:inherit;width:min(100%,640px);min-height:68px;padding:.3em .6em;border-radius:20px;border:4px solid var(--gold);background:#fff;color:#111;text-align:center}
+.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:.5em}
+.chip{background:#fff8ec;color:#3a0d0d;border-radius:30px;padding:.1em .8em;font-weight:700}
+.big{font-size:2.2em;font-weight:900;color:var(--gold)}
+.note{font-size:.8em;opacity:.9}
+ul.rules{text-align:left;max-width:900px;margin:.4em auto;padding-left:1.2em}
+ul.rules li{margin:.4em 0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.timer{font-size:2em;font-weight:900;color:var(--gold);min-width:3.2em}
+.barw{height:22px;background:#000;border:3px solid #fff;border-radius:14px;overflow:hidden;margin:.3em 0}
+#bar{height:100%;width:100%;background:linear-gradient(90deg,#ffd166,#e53935);transition:width .3s linear}
+.pic{display:block;width:min(100%,12em);height:auto;margin:.2em auto;border:4px solid var(--gold);border-radius:18px}
+.qwrap{display:block}
+.qt{font-size:1.15em;font-weight:800;margin:.3em 0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.ans{font:inherit;font-weight:800;min-height:2.6em;display:flex;align-items:center;gap:.5em;text-align:left;padding:.4em .8em;border-radius:22px;border:6px solid #fff;cursor:pointer;color:#fff;word-break:break-word}
+.ans .sh{font-size:1.7em}
+.c0{background:var(--red)}.c1{background:var(--blue)}.c2{background:var(--yellow);color:#222}.c3{background:var(--green)}
+.ans[disabled]{cursor:default;opacity:.5}.ans.pick{opacity:1;outline:8px solid var(--gold)}
+.ans.ok{opacity:1;outline:8px solid #fff;animation:pulse 1s infinite alternate}
+@keyframes pulse{to{transform:scale(1.03)}}
+.count{font-size:4em;font-weight:900;color:var(--gold);line-height:1}
+.rank{position:relative;margin:.4em auto;width:100%;max-width:900px}
+#app>*{flex:none}
+.row{position:absolute;left:0;right:0;display:flex;align-items:center;gap:.6em;padding:0 .8em;background:var(--card);border:3px solid #fff8ec;border-radius:16px;transition:transform 1.3s cubic-bezier(.3,.7,.2,1);text-align:left}
+.row.me{border-color:var(--gold);background:#5a2748}
+.row .pos{font-weight:900;color:var(--gold);width:1.6em}
+.row .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+.row .chg{font-size:.8em;min-width:2.8em;color:#8ef59a;font-weight:800}
+.row .chg.dn{color:#ff9a9a}
+.row .sc{font-weight:900}
+.pod{display:flex;align-items:flex-end;justify-content:center;gap:10px;margin:.6em 0}
+.pl{flex:1;max-width:300px;border:4px solid #fff;border-radius:18px 18px 0 0;padding:.3em;background:linear-gradient(#ffd166,#c8821a);color:#3a0d0d;font-weight:800;overflow:hidden}
+.pl .m{font-size:1.8em}
+.pl.p1{height:6.5em}.pl.p2{height:5em;background:linear-gradient(#e8e8e8,#9aa)}.pl.p3{height:4em;background:linear-gradient(#e0a070,#8a5530)}
+.wait{margin:.5em;font-size:.85em;opacity:.95}
+@media (orientation:landscape){.qwrap{display:grid;grid-template-columns:1fr 1.15fr;gap:14px;align-items:center}.pic{width:min(100%,15em)}}
+@media (prefers-reduced-motion:reduce){.row{transition:none}.ans.ok{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="snow" aria-hidden="true"></canvas><canvas id="conf" aria-hidden="true"></canvas>
+<div class="band" aria-hidden="true"></div>
+<main id="app"></main>
+<div class="band" aria-hidden="true"></div>
+<script>
+const man=(x,c,h='#5a2d0c',m=0)=>`<g><rect x="${x-14}" y="142" width="28" height="55" rx="10" fill="${c}"/><circle cx="${x}" cy="128" r="14" fill="#f2c9a0"/><path d="M${x-16} 124h32l-4-15h-24z" fill="${h}"/>${m?`<ellipse cx="${x}" cy="134" rx="4" ry="5" fill="#7a1f1f"/>`:''}</g>`;
+const star=(cx,cy,R,r,f)=>{let p='';for(let i=0;i<10;i++){const a=Math.PI/5*i-Math.PI/2,d=i%2?r:R;p+=(cx+d*Math.cos(a)).toFixed(1)+','+(cy+d*Math.sin(a)).toFixed(1)+' '}return `<polygon points="${p}" fill="${f}"/>`};
+const sc=(a,b,inner,alt,ind)=>`<svg viewBox="0 0 400 240" class="pic" role="img" aria-label="${alt}"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="400" height="240" fill="url(#g)"/>${ind?'':`<g fill="#fff">${[[40,30],[120,50],[250,25],[330,60],[370,20],[80,90],[300,100]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="2"/>`).join('')}</g><path d="M0 195Q100 175 200 195T400 190V240H0Z" fill="#f4f8ff"/>`}${inner}</svg>`;
+const IMG=[
+sc('#102a5c','#3a5a9c',`<circle cx="330" cy="50" r="22" fill="#fff6c8"/>${man(60,'#c62828','#222')}${man(345,'#2e7d32','#c62828')}<ellipse cx="200" cy="185" rx="45" ry="34" fill="#7a4a20"/><circle cx="200" cy="148" r="27" fill="#8a5628"/><circle cx="178" cy="126" r="10" fill="#8a5628"/><circle cx="222" cy="126" r="10" fill="#8a5628"/><ellipse cx="200" cy="158" rx="13" ry="10" fill="#d9a066"/><circle cx="200" cy="154" r="4" fill="#222"/><circle cx="190" cy="142" r="3" fill="#fff"/><circle cx="210" cy="142" r="3" fill="#fff"/><path d="M0 207Q50 197 100 207T200 207T300 207T400 207V240H0Z" fill="#4a9be8" opacity=".9"/><g fill="#cfe8ff"><circle cx="150" cy="190" r="5"/><circle cx="255" cy="185" r="6"/><circle cx="240" cy="165" r="4"/><circle cx="160" cy="168" r="4"/></g>`,'Ряджений ведмідь стрибає в зимову річку'),
+sc('#14305f','#2d4f8a',`<rect x="250" y="120" width="120" height="75" fill="#8a5a2b"/><path d="M240 120L310 80L380 120Z" fill="#fff"/><rect x="292" y="140" width="36" height="34" fill="#ffd166"/><line x1="110" y1="60" x2="110" y2="150" stroke="#6b4423" stroke-width="5"/>${star(110,48,30,13,'#ffd166')}${man(60,'#c62828','#222',1)}${man(110,'#1565c0','#5a2d0c',1)}${man(165,'#2e7d32','#c62828',1)}`,'Колядники зі зіркою біля хати'),
+sc('#5a2d1a','#8a4a22',`<rect y="0" width="400" height="22" fill="#3a2210"/><g stroke="#fff" stroke-width="2"><line x1="200" y1="22" x2="200" y2="60"/><line x1="90" y1="22" x2="90" y2="80"/><line x1="310" y1="22" x2="310" y2="80"/></g><g fill="none" stroke="#f0c050" stroke-width="6"><path d="M200 60L255 120L200 180L145 120Z"/><path d="M200 90L228 120L200 150L172 120Z"/><path d="M200 60V180M145 120H255" stroke-width="3"/><path d="M90 80L125 118L90 156L55 118Z"/><path d="M310 80L345 118L310 156L275 118Z"/></g><g stroke="#f0c050" stroke-width="3"><path d="M200 180v28M190 180l-6 24M210 180l6 24M90 156v24M310 156v24"/></g><rect y="215" width="400" height="25" fill="#3a2210"/>`,'Солом’яний павук під стелею',1),
+sc('#3a2a4a','#6a3a3a',`<rect x="0" y="40" width="400" height="160" fill="#8f3b2c"/><g stroke="#6a2a20" stroke-width="3"><path d="M50 40v160M130 40v160M210 40v160M290 40v160M370 40v160"/></g><rect y="195" width="400" height="45" fill="#d8c9a8"/><path d="M10 200Q40 150 100 200Z" fill="#e6b84a"/><rect x="110" y="120" width="140" height="65" rx="30" fill="#fff"/><g fill="#222"><ellipse cx="150" cy="140" rx="16" ry="11"/><ellipse cx="205" cy="158" rx="13" ry="9"/></g><rect x="232" y="100" width="58" height="50" rx="18" fill="#fff"/><path d="M240 104Q232 85 224 90M284 104Q292 85 300 90" stroke="#c8b070" stroke-width="6" fill="none"/><ellipse cx="280" cy="140" rx="12" ry="8" fill="#f4a6b0"/><circle cx="262" cy="120" r="4" fill="#222"/><rect x="225" y="128" width="14" height="36" fill="#c62828"/><g fill="#fff"><rect x="122" y="175" width="14" height="40"/><rect x="150" y="175" width="14" height="40"/><rect x="200" y="175" width="14" height="40"/><rect x="228" y="175" width="14" height="40"/></g><path d="M110 135Q80 140 85 175" stroke="#fff" stroke-width="6" fill="none"/><rect x="320" y="170" width="50" height="30" rx="6" fill="#8a5a2b"/><ellipse cx="345" cy="170" rx="22" ry="7" fill="#e6b84a"/>`,'Корова в хліві зі святковою їжею',1),
+sc('#16305c','#3d5f94',`<rect x="95" y="105" width="24" height="92" fill="#6b4423"/><g stroke="#6b4423" stroke-width="9" fill="none" stroke-linecap="round"><path d="M107 120L60 70M107 115L155 65M107 140L50 120M107 135L165 105"/></g><g fill="#fff"><ellipse cx="60" cy="70" rx="14" ry="5"/><ellipse cx="155" cy="65" rx="14" ry="5"/></g><g fill="#e53935"><circle cx="50" cy="85" r="6"/><circle cx="150" cy="80" r="6"/><circle cx="75" cy="125" r="6"/><circle cx="145" cy="120" r="6"/><circle cx="110" cy="90" r="6"/></g>${man(225,'#5a3a1a','#3a2a1a')}<g stroke="#6b4423" stroke-width="5"><line x1="236" y1="150" x2="262" y2="112"/><line x1="262" y1="122" x2="262" y2="92"/></g><path d="M262 92L292 85L292 112L262 106Z" fill="#b8c4d0"/>${man(330,'#b0306a','#c62828')}<circle cx="128" cy="150" r="8" fill="#fff" opacity=".8"/>`,'Господар із сокирою перед яблунею'),
+sc('#5a3a1a','#8a5a2b',`<rect y="175" width="400" height="65" fill="#6b4423"/><path d="M95 150Q150 215 205 150Z" fill="#a0522d"/><path d="M105 150Q150 120 195 150Z" fill="#f0c050"/><g fill="#e6b84a">${[[125,138],[145,130],[165,136],[180,142],[115,146],[155,142]].map(([x,y])=>`<ellipse cx="${x}" cy="${y}" rx="5" ry="3"/>`).join('')}${[[100,80],[130,60],[170,70],[210,90],[240,60],[270,100],[150,100]].map(([x,y])=>`<ellipse cx="${x}" cy="${y}" rx="5" ry="3" transform="rotate(30 ${x} ${y})"/>`).join('')}</g><g stroke="#c89a30" stroke-width="4" fill="none"><path d="M310 200L270 90M310 200L290 80M310 200L310 75M310 200L330 80M310 200L350 90"/></g><g fill="#f0c050"><ellipse cx="270" cy="80" rx="7" ry="18"/><ellipse cx="290" cy="68" rx="7" ry="18"/><ellipse cx="310" cy="64" rx="7" ry="18"/><ellipse cx="330" cy="68" rx="7" ry="18"/><ellipse cx="350" cy="80" rx="7" ry="18"/></g><rect x="296" y="150" width="28" height="8" fill="#c62828"/><ellipse cx="60" cy="130" rx="22" ry="14" fill="#f2c9a0"/>`,'Зерно в мисці та сніп пшениці',1),
+sc('#14305f','#2d4f8a',`<ellipse cx="190" cy="160" rx="58" ry="34" fill="#fff"/><circle cx="255" cy="125" r="24" fill="#fff"/><g stroke="#444" stroke-width="5" fill="none" stroke-linecap="round"><path d="M248 105Q240 80 262 80M262 105Q270 80 288 86"/></g><path d="M258 148L268 170L276 148Z" fill="#ddd"/><circle cx="262" cy="122" r="3" fill="#222"/><rect x="150" y="185" width="10" height="30" fill="#fff"/><rect x="180" y="190" width="10" height="25" fill="#fff"/><rect x="215" y="185" width="10" height="30" fill="#fff"/><rect x="235" y="185" width="10" height="28" fill="#fff"/><rect x="228" y="135" width="14" height="30" fill="#c62828"/><circle cx="235" cy="170" r="6" fill="#ffd166"/><path d="M135 150Q118 145 125 165" stroke="#fff" stroke-width="7" fill="none"/>${man(70,'#c62828','#222')}${man(345,'#2e7d32','#5a2d0c')}${star(320,60,14,6,'#ffd166')}`,'Коза в обряді «Водіння Кози»'),
+sc('#1a2a50','#3a4a80',`<rect x="130" y="50" width="140" height="150" fill="#6b4423"/><rect x="150" y="70" width="100" height="130" fill="#ffd166" opacity=".85"/><path d="M120 50L200 15L280 50Z" fill="#fff"/><ellipse cx="200" cy="200" rx="70" ry="8" fill="#ffe9a0" opacity=".7"/><rect x="186" y="135" width="28" height="62" rx="10" fill="#fff"/><rect x="186" y="168" width="28" height="8" fill="#c62828"/><circle cx="200" cy="122" r="14" fill="#f2c9a0"/><ellipse cx="200" cy="110" rx="20" ry="11" fill="#777"/><circle cx="195" cy="122" r="2" fill="#222"/><circle cx="205" cy="122" r="2" fill="#222"/><path d="M214 150L245 130" stroke="#f2c9a0" stroke-width="8" stroke-linecap="round"/><g fill="#e6b84a"><circle cx="250" cy="120" r="3"/><circle cx="262" cy="132" r="3"/><circle cx="256" cy="108" r="3"/><circle cx="270" cy="118" r="3"/><circle cx="240" cy="112" r="3"/></g><path d="M170 150Q150 175 165 190" stroke="#8a5a2b" stroke-width="12" fill="none"/>`,'Хлопчик-посівальник біля дверей хати'),
+sc('#4a1f3d','#7a3a5d',`<path d="M130 110Q200 20 270 110V220H130Z" fill="#c62828"/><circle cx="200" cy="125" r="55" fill="#f2c9a0"/><path d="M142 118Q200 40 258 118Q200 80 142 118Z" fill="#c62828"/><g fill="#ffd166"><circle cx="165" cy="90" r="7"/><circle cx="200" cy="72" r="7"/><circle cx="235" cy="90" r="7"/></g><g fill="#e53935"><circle cx="150" cy="88" r="5"/><circle cx="250" cy="88" r="5"/></g><circle cx="178" cy="125" r="5" fill="#222"/><circle cx="222" cy="125" r="5" fill="#222"/><path d="M165 112Q178 104 190 112M210 112Q222 104 235 112" stroke="#222" stroke-width="5" fill="none"/><circle cx="160" cy="145" r="11" fill="#ff8a8a"/><circle cx="240" cy="145" r="11" fill="#ff8a8a"/><path d="M180 150Q200 150 220 150" stroke="#222" stroke-width="5"/><path d="M175 165Q200 185 225 165" stroke="#a01818" stroke-width="6" fill="none"/><path d="M140 140Q120 190 135 220M260 140Q280 190 265 220" stroke="#6a3a10" stroke-width="10" fill="none"/><circle cx="60" cy="60" r="4" fill="#fff"/><circle cx="340" cy="90" r="4" fill="#fff"/>`,'Маланка: хлопець, переодягнений у дівчину',1),
+sc('#3a2a4a','#6a4a5a',`<rect y="190" width="400" height="50" fill="#8a6a4a"/><rect x="40" y="150" width="220" height="14" fill="#a0702f"/><rect x="55" y="164" width="12" height="40" fill="#a0702f"/><rect x="235" y="164" width="12" height="40" fill="#a0702f"/><g fill="#e8b070" stroke="#c08040" stroke-width="3"><circle cx="90" cy="135" r="16"/><circle cx="140" cy="135" r="16"/><circle cx="190" cy="135" r="16"/></g><g stroke="#c08040" stroke-width="2"><path d="M80 130h20M130 130h20M180 130h20"/></g><ellipse cx="320" cy="170" rx="38" ry="42" fill="#8a5628"/><circle cx="305" cy="125" r="28" fill="#9a6630"/><ellipse cx="280" cy="112" rx="10" ry="22" fill="#5a3410"/><ellipse cx="330" cy="112" rx="10" ry="22" fill="#5a3410"/><ellipse cx="285" cy="135" rx="16" ry="12" fill="#e0b080"/><circle cx="278" cy="130" r="5" fill="#222"/><circle cx="305" cy="118" r="4" fill="#222"/><path d="M285 145Q285 165 292 158" fill="#ff6b81" stroke="#ff6b81" stroke-width="6"/><rect x="290" y="145" width="22" height="8" fill="#c62828"/>`,'Голодний собака біля лави з балабушками',1)];
+const Q=[
+{q:`Що за давньою традицією обов’язково роблять учасники знаменитої Маланки у Вашківцях (на Буковині) вранці 1 січня?`,a:[`Стрибають у крижану річку в костюмах`,`Спалюють дідуха на центральній площі`,`Запускають ліхтарики в небо`,`Влаштовують перегони на санях`],e:`Це найвідоміше дійство буковинської Маланки: після ночі гулянь ряджені (ведмеді, козаки, цигани) разом заходять у холодну річку Глиничка. Вважається, що так вони змивають гріхи, очищуються від нечистої сили й «перезавантажуються» перед новим роком.`,i:IMG[0]},
+{q:`У чому головна різниця між традиційним колядуванням та щедруванням?`,a:[`Колядки присвячені Різдву, а щедрівки — Новому року (Щедрому вечору)`,`Колядки співають лише вдень, а щедрівки — лише вранці`,`Колядують лише дівчата, а щедрують лише чоловіки`,`Колядки співають тільки в церкві, а щедрівки — на вулиці`],e:`Колядки співають на Різдво (у них славлять народження Ісуса Христа, часто згадують Вифлеємську зірку), а щедрівки — на Щедрий вечір, 31 грудня (у них бажають господарям достатку, здоров’я, багатого врожаю та щасливого Нового року). До того ж у щедрівках частіше збереглися дохристиянські мотиви про весну, ластівку і природу (як у знаменитому «Щедрику»).`,i:IMG[1]},
+{q:`Яку незвичну прикрасу з соломи вішали під стелею в українській хаті ще до появи звичної ялинки?`,a:[`Солом’яного павука`,`Солом’яне сонце`,`Гніздо ластівки`,`Золотий вінок`],e:`«Павук» — це геометрична конструкція з соломинок, яка символізує всесвіт і гармонію. Його підвішували на кінському волосі над столом, щоб він обертався від теплого повітря й «заплітав» у свої тенета все хороше для родини.`,i:IMG[2]},
+{q:`Що за давньою традицією господарі обов’язково робили з худобою напередодні Нового року?`,a:[`Дякували їм і пригощали святковою їжею`,`Пов’язували червоні стрічки на роги`,`Заводили теля в хату на всю ніч`,`Обливали їх свяченою водою`],e:`У народі вірили, що в ніч перед святами тварини можуть розмовляти людською мовою і скаржитися Богу на господарів. Тому їх ситно годували, чистили й дякували за поміч протягом року, щоб не образити.`,i:IMG[3]},
+{q:`Навіщо на Щедрий вечір господар брав сокиру, підходив до садового дерева і легенько «погрожував» його зрубати?`,a:[`Щоб дерево «злякалося» і дало щедрий урожай влітку`,`Щоб налякати шкідників`,`Щоб перевірити, чи не промерзла кора`,`Щоб зібрати дрова на ніч`],e:`Це дуже кумедний обряд для дерев, які погано родили. Господар «лякав» яблуню сокирою, а господиня заступалася за неї і просила дати дереву ще один шанс. Після цього стовбур обв’язували перевеслом із соломи від дідуха — і вірили, що влітку врожай точно буде.`,i:IMG[4]},
+{q:`Яке зерно в українській традиції категорично НЕ можна було використовувати для посівання на Новий рік?`,a:[`Просо або горох`,`Пшеницю`,`Жито`,`Овес`],e:`Пшениця, жито й овес символізують достаток, здоров’я та багатий урожай. А от горох, просо чи пшоно вважалися «сльозами» — вірили, що якщо ними посіяти в хаті, то в родині весь рік будуть сльози й сварки.`,i:IMG[5]},
+{q:`У традиційному новорічному дійстві «Водіння Кози» коза обов’язково «вмирає», а потім «оживає». Що для цього робили?`,a:[`«Лікували» її шматком сала, ковбасою та частуванням`,`Поливали її холодною водою`,`Танцювали навколо неї три кола`,`Співали колискову`],e:`Коза символізувала життєву силу й урожай. Вона «падала замертво», а господар із гостями мусив її «підкупити» смаколиками — салом, пирогом, дрібними грошима. Коли коза отримувала дари, вона «оживала» і починала весело танцювати, бажаючи хаті достатку.`,i:IMG[6]},
+{q:`Чому вранці 1 січня першим заходити в дім і посівати мав саме хлопчик або чоловік?`,a:[`Бо чоловік за давнім віруванням приносив у дім чоловічу силу та достаток`,`Бо жінкам було холодно ходити по снігу`,`Бо лише чоловіки знали тексти засівалок`,`Щоб швидше зібрати подарунки`],e:`В українській (як і в багатьох європейських) традиції вважалося, що перший гість у Новому році задає тон усьому року. Якщо першим зайде чоловік або хлопчик — у домі буде міцний господар, захист і добробут.`,i:IMG[7]},
+{q:`Який незвичний елемент мала мати справжня традиційна «Маланка» під час щедрування?`,a:[`Роль Маланки завжди виконував хлопець, переодягнений у дівчину`,`Вона обов’язково мала бути на коні`,`Вона носила сплетений із гілок капелюх`,`Їй заборонялося говорити всю ніч`],e:`Це елемент давньої карнавальної культури «світу навиворіт». Хлопець одягав жіночий одяг, яскраво фарбував щоки й жартома бешкетував у хаті (міг щось «незграбно» підмітати чи розкидати солому), щоб розсмішити господарів і залучити в дім радість.`,i:IMG[8]},
+{q:`Хто в давнину «допомагав» українським дівчатам на Щедрий вечір дізнатися, хто першою вийде заміж, у ворожінні на балабушках?`,a:[`Голодний собака`,`Кіт`,`Півень`,`Польова миша`],e:`Дівчата пекли маленькі круглі пиріжки — балабушки (або вареники), ставили кожна свій на лаву й запускали в хату голодного пса. Чию балабушку собака з’їв першою — та дівчина й вийде заміж найшвидше!`,i:IMG[9]}
+];
+const DUR={rules:30,start:5,ready:4,question:20,explain:45,rank:15},FAST=7;
+const SH=['▲','◆','●','■'];
+let game={phase:'lobby',q:0,t0:0,seed:1},players=[],me=null,isHost=['localhost','127.0.0.1','[::1]'].includes(location.hostname),urls=[],msg='',lastKey='',fired='';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function rng(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function shuf(n,r){const a=[...Array(n).keys()];for(let i=n-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function view(q){const r=rng(game.seed*31+q*7919+1);return{ord:shuf(4,r),col:shuf(4,r)}}
+function myId(){try{let v=localStorage.getItem('kq_id');if(!v){v='p'+Math.random().toString(36).slice(2,10);localStorage.setItem('kq_id',v)}return v}catch(e){return window.__kq||(window.__kq='p'+Math.random().toString(36).slice(2,10))}}
+const mm=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+const sorted=(l,f)=>[...l].sort((a,b)=>f(b)-f(a)||a.name.localeCompare(b.name));
+
+/* ---------- зв’язок із сервером ---------- */
+let off=0;const now=()=>Date.now()+off;
+async function api(p,b){try{const r=await fetch(p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b||{})});if(!r.ok){const j=await r.json().catch(()=>({}));msg=j.error||'Помилка';update(true)}}catch(e){msg='Немає зв’язку із сервером';update(true)}}
+function join(){const n=$('#nm').value.trim().slice(0,20);if(!n){$('#nm').focus();return}msg='';api('/join',{id:myId(),name:n})}
+function answer(pos){if(!me||me.ans[game.q]!==undefined||game.phase!=='question')return;api('/answer',{id:myId(),idx:view(game.q).ord[pos]})}
+function connect(){const es=new EventSource('/events');
+ es.onmessage=e=>{const s=JSON.parse(e.data);off=s.now-Date.now();urls=s.urls||[];game=s.game;players=s.players.map(d=>({ans:{},pts:{},score:0,name:'?',...d}));me=players.find(p=>p.id===myId())||null;update()};
+ es.onerror=()=>{msg='Зв’язок із сервером втрачено, перепідключаємося…';update(true)}}
+
+/* ---------- екрани ---------- */
+function key(){let k=game.phase+'|'+game.q;
+ if(game.phase==='lobby')k+='|'+players.map(p=>p.id).join()+'|'+!!me+msg;
+ if(game.phase==='question'&&me)k+='|'+(me.ans[game.q]);
+ return k+'|'+isHost}
+function update(force){const k=key();if(force||k!==lastKey){lastKey=k;render()}tick()}
+function hostBtn(t,fn){return isHost?`<button class="btn" id="hb">${t}</button>`:''}
+function render(){const a=$('#app'),p=game.phase,q=Q[game.q];let h='';
+ if(p==='lobby'){
+  h=`<h1>🎄 Новорічний квіз про українські новорічні традиції 🎄</h1><div class="card">`;
+  if(!me)h+=`<p>Введіть своє ім’я:</p><input id="nm" maxlength="20" autocomplete="off" aria-label="Ваше ім’я"><br><button class="btn" id="jn">Приєднатися</button>`;
+  else h+=`<p>Ви в грі, <b>${esc(me.name)}</b>! ✅<br><span class="note">Чекайте, поки ведучий почне квіз.</span></p>`;
+  if(msg)h+=`<p class="note">${esc(msg)}</p>`;
+  h+=`</div>${isHost&&urls.length?`<div class="card"><p class="note">Щоб приєднатися, відкрийте на телефоні (та сама Wi-Fi мережа):<br><b>${urls.map(esc).join(' &nbsp; ')}</b></p></div>`:''}<div class="card"><p>Гравців у грі: <span class="big">${players.length}</span></p><div class="chips">${players.map(x=>`<span class="chip">${esc(x.name)}</span>`).join('')}</div></div>`;
+  if(isHost)h+=`<button class="btn" id="hb">Почати квіз ▶</button>`;
+ }else if(p==='rules'){
+  h=`<h1>📜 Правила гри</h1><div class="card"><ul class="rules">
+  <li>На кожне питання — <b>20 секунд</b>. Оберіть один із 4 варіантів.</li>
+  <li>Правильна відповідь: <b>+15 балів</b>.</li>
+  <li>Правильна й швидка (за перші ${FAST} секунд): <b>+7 балів</b> додатково, разом до 22.</li>
+  <li>Швидка, але неправильна відповідь: <b>+1 бал</b> за активність.</li>
+  <li>Після питання — <b>45 секунд</b> на пояснення, потім <b>15 секунд</b> на рейтинг.</li></ul>
+  <p>До початку: <span class="big" id="tn"></span></p></div>${hostBtn('Зрозуміло, почати! ▶')}`;
+ }else if(p==='start'){
+  h=`<h1>🎉 Квіз розпочинається!</h1><div class="count" id="tn" role="timer"></div>`;
+ }else if(p==='ready'){
+  h=`<h1 style="margin-top:20vh">⭐ Готові? Наступне питання! ⭐</h1>`;
+ }else if(p==='question'){
+  const v=view(game.q),ch=me&&me.ans[game.q],done=ch!==undefined;
+  h=`<div class="top"><span class="note">Питання ${game.q+1} з ${Q.length}</span><span class="timer" id="tn" role="timer"></span></div><div class="barw"><div id="bar"></div></div>
+  <div class="qwrap"><div class="ql">${q.i}<div class="qt">${q.q}</div></div><div class="grid">`+
+  v.ord.map((idx,pos)=>`<button class="ans c${v.col[pos]}${ch===idx?' pick':''}" data-p="${pos}" ${(done||!me)?'disabled':''}><span class="sh" aria-hidden="true">${SH[pos]}</span>${q.a[idx]}</button>`).join('')+`</div></div>`+
+  (done?`<p class="wait">✅ Відповідь прийнято! Чекаємо на інших…</p>`:(me?'':`<p class="wait">Ви дивитеся як глядач. Приєднатися можна в лобі.</p>`));
+ }else if(p==='explain'){
+  const v=view(game.q),pos=v.ord.indexOf(0),got=me&&me.pts[game.q];
+  h=`<div class="top"><span class="note">Питання ${game.q+1} з ${Q.length}</span><span class="timer" id="tn" role="timer"></span></div>
+  <div class="ans c${v.col[pos]}" style="justify-content:center;margin:.3em 0"><span class="sh" aria-hidden="true">${SH[pos]}</span>✅ ${q.a[0]}</div>
+  ${me?`<p><span class="big">${got>0?'+'+got:'0'}</span> балів${me.ans[game.q]===undefined?' (ви не встигли відповісти)':me.ans[game.q]===0?' — правильно! 🎉':' — цього разу не вгадали'}</p>`:''}
+  <div class="card"><h2>Чому так?</h2><p style="text-align:left">${q.e}</p></div>${hostBtn('Далі ▶')}`;
+ }else if(p==='rank'){
+  h=`<div class="top"><h1>🏆 Рейтинг</h1><span class="timer" id="tn" role="timer"></span></div><div class="rank" id="rk"></div>${hostBtn('Далі ▶')}`;
+ }else if(p==='final'){
+  const s=sorted(players,x=>x.score),pl=i=>s[i]?`<div class="pl p${i+1}"><div class="m">${['🥇','🥈','🥉'][i]}</div>${esc(s[i].name)}<br>${s[i].score}</div>`:'';
+  h=`<h1>🎊 Вітаємо переможців! 🎊</h1><div class="pod">${pl(1)}${pl(0)}${pl(2)}</div><div class="card"><h2>Усі результати</h2>${s.map((x,i)=>`<div style="display:flex;justify-content:space-between;gap:1em;padding:.15em .3em;${me&&x.id===me.id?'color:var(--gold);font-weight:800':''}"><span>${i+1}. ${esc(x.name)}</span><b>${x.score}</b></div>`).join('')}</div>${hostBtn('Нова гра 🔄')}`;
+  confetti();
+ }
+ a.innerHTML=h;
+ const hb=$('#hb');if(hb)hb.onclick=()=>api(p==='final'?'/host/reset':'/host/next');
+ const jn=$('#jn');if(jn){jn.onclick=join;$('#nm').onkeydown=e=>{if(e.key==='Enter')join()}}
+ document.querySelectorAll('.ans[data-p]').forEach(b=>b.onclick=()=>answer(+b.dataset.p));
+ fit(p==='rank');
+}
+function over(a){const r=a.getBoundingClientRect();for(const e of a.querySelectorAll('*')){const b=e.getBoundingClientRect();if(b.height&&(b.bottom>r.bottom-3||b.right>r.right+1))return true}return false}
+function fit(rank){const a=$('#app');let fs=Math.max(18,Math.min(56,Math.min(innerWidth*.02,innerHeight*.04)+10));
+ for(;;){a.style.fontSize=fs+'px';if(rank)drawRank(false);if(!over(a)||fs<=9)break;fs-=1}
+ if(rank)drawRank(true)}
+addEventListener('resize',()=>update(true));
+let rt;function drawRank(anim){clearTimeout(rt);const q=game.q,H=Math.round(parseFloat($('#app').style.fontSize)*2.4);
+ const cur=sorted(players,x=>x.score),prev=sorted(players,x=>x.score-((x.pts||{})[q]||0));
+ const box=$('#rk');box.style.height=cur.length*(H+8)+'px';
+ box.innerHTML=cur.map(x=>{const pi=prev.findIndex(y=>y.id===x.id),d=pi-cur.findIndex(y=>y.id===x.id);
+  return `<div class="row${me&&x.id===me.id?' me':''}" data-id="${esc(x.id)}" style="height:${H}px;transform:translateY(${pi*(H+8)}px)"><span class="pos"></span><span class="nm">${esc(x.name)}</span><span class="chg${d<0?' dn':''}">${d>0?'▲'+d:d<0?'▼'+(-d):''}</span><span class="sc">${x.score}</span></div>`}).join('');
+ const rows=[...box.children];rows.forEach(r=>{r.querySelector('.pos').textContent=prev.findIndex(y=>esc(y.id)===r.dataset.id)+1});
+ if(anim)rt=setTimeout(()=>rows.forEach(r=>{const i=cur.findIndex(y=>esc(y.id)===r.dataset.id);r.style.transform=`translateY(${i*(H+8)}px)`;r.querySelector('.pos').textContent=i+1}),900)}
+function tick(){const p=game.phase,d=DUR[p];if(!d)return;
+ const rem=Math.max(0,Math.ceil(d-(now()-game.t0)/1000)),t=$('#tn');
+ if(t)t.textContent=(p==='start')?rem:mm(rem);
+ const b=$('#bar');if(b)b.style.width=Math.max(0,(d-(now()-game.t0)/1000)/d*100)+'%';
+}
+setInterval(tick,250);
+
+/* ---------- сніг і конфеті ---------- */
+const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+(function(){const c=$('#snow'),x=c.getContext('2d');let f=[];
+ function sz(){c.width=innerWidth;c.height=innerHeight}sz();addEventListener('resize',sz);
+ for(let i=0;i<70;i++)f.push({x:Math.random()*c.width,y:Math.random()*c.height,r:2+Math.random()*4,s:.4+Math.random()*1.2,w:Math.random()*6});
+ function d(){x.clearRect(0,0,c.width,c.height);x.fillStyle='rgba(255,255,255,.85)';
+  for(const s of f){s.y+=s.s;s.w+=.02;s.x+=Math.sin(s.w)*.5;if(s.y>c.height){s.y=-5;s.x=Math.random()*c.width}x.beginPath();x.arc(s.x,s.y,s.r,0,7);x.fill()}
+  requestAnimationFrame(d)}
+ if(!reduce)d()})();
+function confetti(){if(reduce)return;const c=$('#conf'),x=c.getContext('2d');c.width=innerWidth;c.height=innerHeight;
+ const cols=['#ffd166','#e53935','#42a5f5','#66bb6a','#fff'];let n=0;
+ const ps=Array.from({length:160},()=>({x:Math.random()*c.width,y:-Math.random()*c.height,v:2+Math.random()*4,s:6+Math.random()*8,c:cols[Math.random()*5|0],a:Math.random()*6}));
+ (function d(){x.clearRect(0,0,c.width,c.height);for(const p of ps){p.y+=p.v;p.a+=.1;p.x+=Math.sin(p.a);x.fillStyle=p.c;x.fillRect(p.x,p.y,p.s,p.s*.6)}
+  if(++n<600&&game.phase==='final')requestAnimationFrame(d);else x.clearRect(0,0,c.width,c.height)})()}
+
+/* ---------- запуск ---------- */
+update(true);connect();
+</script>
+</body>
+</html>
