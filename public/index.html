@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Новорічний квіз про українські новорічні традиції</title>
-<meta name="claude:search" content="Інтерактивний новорічний квіз у стилі Kahoot про українські новорічні традиції: маланка, коляда, щедрівка, дідух. Ведучий запускає гру, гравці приєднуються з телефонів, відповідають за 30 секунд, бачать пояснення та динамічний рейтинг із конфеті у фіналі. Великі шрифти, святкова зимова тема.">
+<meta name="claude:search" content="Інтерактивний новорічний квіз у стилі Kahoot про українські новорічні традиції: маланка, коляда, щедрівка, дідух. Ведучий запускає гру, гравці приєднуються з телефонів, відповідають за 20 секунд, бачать пояснення та динамічний рейтинг із конфеті у фіналі. Великі шрифти, святкова зимова тема.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
 :root{--bg:#1b0f1f;--card:#2d1a33;--gold:#ffd166;--txt:#fff8ec;--red:#c62828;--blue:#1565c0;--yellow:#ffd54f;--green:#2e7d32;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -95,7 +95,7 @@ const Q=[
 ];
 const DUR={rules:30,start:5,ready:4,question:20,explain:45,rank:15},FAST=7;
 const SH=['▲','◆','●','■'];
-let game={phase:'lobby',q:0,t0:0,seed:1},players=[],me=null,isHost=['localhost','127.0.0.1','[::1]'].includes(location.hostname),urls=[],msg='',lastKey='',fired='';
+let game={phase:'lobby',q:0,t0:0,seed:1},players=[],me=null,isHost=false,urls=[],needCode=false,msg='',lastKey='',fired='';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function rng(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -106,12 +106,15 @@ const mm=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 const sorted=(l,f)=>[...l].sort((a,b)=>f(b)-f(a)||a.name.localeCompare(b.name));
 
 /* ---------- зв’язок із сервером ---------- */
+const HOSTPAGE=location.pathname==='/host',LOCAL=['localhost','127.0.0.1','[::1]'].includes(location.hostname);
+function hostTok(){try{return localStorage.getItem('kq_host')||''}catch(e){return ''}}
+async function hostLogin(){const c=$('#hc').value;try{const r=await fetch('/host/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:c})});const j=await r.json();if(r.ok){try{localStorage.setItem('kq_host',j.token||'local')}catch(e){}isHost=true;msg=''}else msg=j.error||'Невірний код'}catch(e){msg='Немає зв’язку із сервером'}update(true)}
 let off=0;const now=()=>Date.now()+off;
-async function api(p,b){try{const r=await fetch(p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b||{})});if(!r.ok){const j=await r.json().catch(()=>({}));msg=j.error||'Помилка';update(true)}}catch(e){msg='Немає зв’язку із сервером';update(true)}}
+async function api(p,b){try{const r=await fetch(p,{method:'POST',headers:{'Content-Type':'application/json','x-host-token':hostTok()},body:JSON.stringify(b||{})});if(r.status===403&&p.startsWith('/host')){try{localStorage.removeItem('kq_host')}catch(e){}isHost=LOCAL&&!needCode}if(!r.ok){const j=await r.json().catch(()=>({}));msg=j.error||'Помилка';update(true)}}catch(e){msg='Немає зв’язку із сервером';update(true)}}
 function join(){const n=$('#nm').value.trim().slice(0,20);if(!n){$('#nm').focus();return}msg='';api('/join',{id:myId(),name:n})}
 function answer(pos){if(!me||me.ans[game.q]!==undefined||game.phase!=='question')return;api('/answer',{id:myId(),idx:view(game.q).ord[pos]})}
 function connect(){const es=new EventSource('/events');
- es.onmessage=e=>{const s=JSON.parse(e.data);off=s.now-Date.now();urls=s.urls||[];game=s.game;players=s.players.map(d=>({ans:{},pts:{},score:0,name:'?',...d}));me=players.find(p=>p.id===myId())||null;update()};
+ es.onmessage=e=>{const s=JSON.parse(e.data);off=s.now-Date.now();needCode=!!s.needCode;urls=LOCAL?(s.urls||[]):[location.origin];isHost=!!hostTok()||(LOCAL&&!needCode);game=s.game;players=s.players.map(d=>({ans:{},pts:{},score:0,name:'?',...d}));me=players.find(p=>p.id===myId())||null;update()};
  es.onerror=()=>{msg='Зв’язок із сервером втрачено, перепідключаємося…';update(true)}}
 
 /* ---------- екрани ---------- */
@@ -122,12 +125,13 @@ function key(){let k=game.phase+'|'+game.q;
 function update(force){const k=key();if(force||k!==lastKey){lastKey=k;render()}tick()}
 function hostBtn(t,fn){return isHost?`<button class="btn" id="hb">${t}</button>`:''}
 function render(){const a=$('#app'),p=game.phase,q=Q[game.q];let h='';
+ if(HOSTPAGE&&!isHost){a.innerHTML=`<h1>🔑 Вхід для ведучого</h1><div class="card"><p>Введіть код ведучого:</p><input id="hc" type="password" autocomplete="off" aria-label="Код ведучого"><br><button class="btn" id="hl">Увійти</button>${msg?`<p class="note">${esc(msg)}</p>`:''}</div>`;$('#hl').onclick=hostLogin;$('#hc').onkeydown=e=>{if(e.key==='Enter')hostLogin()};fit(false);return}
  if(p==='lobby'){
   h=`<h1>🎄 Новорічний квіз про українські новорічні традиції 🎄</h1><div class="card">`;
   if(!me)h+=`<p>Введіть своє ім’я:</p><input id="nm" maxlength="20" autocomplete="off" aria-label="Ваше ім’я"><br><button class="btn" id="jn">Приєднатися</button>`;
   else h+=`<p>Ви в грі, <b>${esc(me.name)}</b>! ✅<br><span class="note">Чекайте, поки ведучий почне квіз.</span></p>`;
   if(msg)h+=`<p class="note">${esc(msg)}</p>`;
-  h+=`</div>${isHost&&urls.length?`<div class="card"><p class="note">Щоб приєднатися, відкрийте на телефоні (та сама Wi-Fi мережа):<br><b>${urls.map(esc).join(' &nbsp; ')}</b></p></div>`:''}<div class="card"><p>Гравців у грі: <span class="big">${players.length}</span></p><div class="chips">${players.map(x=>`<span class="chip">${esc(x.name)}</span>`).join('')}</div></div>`;
+  h+=`</div>${isHost&&urls.length?`<div class="card"><p class="note">Щоб приєднатися, відкрийте на телефоні:<br><b>${urls.map(esc).join(' &nbsp; ')}</b></p></div>`:''}<div class="card"><p>Гравців у грі: <span class="big">${players.length}</span></p><div class="chips">${players.map(x=>`<span class="chip">${esc(x.name)}</span>`).join('')}</div></div>`;
   if(isHost)h+=`<button class="btn" id="hb">Почати квіз ▶</button>`;
  }else if(p==='rules'){
   h=`<h1>📜 Правила гри</h1><div class="card"><ul class="rules">
