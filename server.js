@@ -3,8 +3,13 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
+const crypto = require('crypto');
 
 const PORT = process.env.PORT || 3000;
+// Код ведучого (задається змінною середовища HOST_CODE на хостингу).
+// Якщо код не задано — ведучим вважається лише той, хто відкрив сайт на цьому ж комп’ютері (localhost).
+const HOST_CODE = process.env.HOST_CODE || '';
+const TOKEN = HOST_CODE ? crypto.createHash('sha256').update('kq|' + HOST_CODE).digest('hex') : '';
 const NQ = 10;                 // кількість питань
 const FAST = 7;                // «швидка» відповідь — перші 7 секунд
 const DUR = { rules: 30, start: 5, ready: 4, question: 20, explain: 45, rank: 15 };
@@ -25,7 +30,7 @@ function urls() {
 const LAN = urls();
 
 function snapshot() {
-  return JSON.stringify({ game, players: Object.values(players), now: Date.now(), urls: LAN });
+  return JSON.stringify({ game, players: Object.values(players), now: Date.now(), urls: LAN, needCode: !!HOST_CODE });
 }
 function broadcast() {
   const s = snapshot();
@@ -58,6 +63,9 @@ setInterval(() => { for (const r of clients) r.write(': ping\n\n'); }, 15000);
 function isLocal(req) {
   return ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress);
 }
+function isHostReq(req) {
+  return HOST_CODE ? req.headers['x-host-token'] === TOKEN : isLocal(req);
+}
 function readJson(req) {
   return new Promise((resolve) => {
     let b = '';
@@ -77,6 +85,7 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(200, {
       'Content-Type': 'text/event-stream',
       'Cache-Control': 'no-cache',
+      'X-Accel-Buffering': 'no',
       Connection: 'keep-alive',
     });
     res.write('data: ' + snapshot() + '\n\n');
@@ -85,7 +94,7 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  if (req.method === 'GET' && (url === '/' || url === '/index.html')) {
+  if (req.method === 'GET' && (url === '/' || url === '/index.html' || url === '/host')) {
     const html = fs.readFileSync(path.join(__dirname, 'public', 'index.html'));
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
     return res.end(html);
@@ -121,8 +130,17 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, { ok: 1 });
     }
 
+    if (url === '/host/login') {
+      if (!HOST_CODE) {
+        if (!isLocal(req)) return send(res, 403, { error: 'Код ведучого не налаштовано' });
+        return send(res, 200, { token: 'local' });
+      }
+      if (String(b.code || '') === HOST_CODE) return send(res, 200, { token: TOKEN });
+      return send(res, 403, { error: 'Невірний код' });
+    }
+
     if (url === '/host/next' || url === '/host/reset') {
-      if (!isLocal(req)) return send(res, 403, { error: 'Лише ведучий' });
+      if (!isHostReq(req)) return send(res, 403, { error: 'Лише ведучий' });
       if (url === '/host/next') next();
       else { players = {}; game = { phase: 'lobby', q: 0, t0: Date.now(), seed: 1 }; broadcast(); }
       return send(res, 200, { ok: 1 });
@@ -134,7 +152,7 @@ const server = http.createServer(async (req, res) => {
 
 server.listen(PORT, '0.0.0.0', () => {
   console.log('\n🎄 Новорічний квіз запущено!\n');
-  console.log('ВЕДУЧИЙ (цей ноутбук / телевізор): http://localhost:' + PORT);
+  console.log(HOST_CODE ? 'ВЕДУЧИЙ: відкрийте /host і введіть код' : 'ВЕДУЧИЙ (цей ноутбук / телевізор): http://localhost:' + PORT);
   console.log('ГРАВЦІ (телефони в тій самій Wi-Fi мережі):');
   for (const u of LAN) console.log('   ' + u);
   console.log('\nЗупинити: Ctrl+C\n');
