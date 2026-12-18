@@ -37,8 +37,11 @@ ul.rules li{margin:.4em 0}
 .pic{flex:1 1 0;height:0;min-height:4em;width:100%;object-fit:contain;background:#000;border:4px solid var(--gold);border-radius:18px}
 .res{column-width:12em;column-gap:1em;text-align:left}.res>div{break-inside:avoid}
 .qt{font-size:1.15em;font-weight:800;margin:.3em 0}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-.ans{font:inherit;font-weight:800;min-height:2.6em;display:flex;align-items:center;gap:.5em;text-align:left;padding:.4em .8em;border-radius:22px;border:6px solid #fff;cursor:pointer;color:#fff;word-break:break-word}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.ans{font:inherit;font-weight:800;min-height:2.6em;display:flex;align-items:center;gap:.5em;text-align:left;padding:.4em .8em;border-radius:22px;border:6px solid #fff;cursor:pointer;color:#fff;overflow:hidden;min-width:0;overflow-wrap:normal;word-break:normal;hyphens:manual}
+.tx{min-width:0;flex:1}
+.btn.sm{min-height:44px;font-size:.6em;padding:.2em 1em;opacity:.9}
+.endrow{display:flex;gap:.4em;justify-content:center;align-items:center;flex-wrap:wrap;font-size:.8em}
 .ans .sh{font-size:1.7em}
 .c0{background:var(--red)}.c1{background:var(--blue)}.c2{background:var(--yellow);color:#222}.c3{background:var(--green)}
 .ans[disabled]{cursor:default;opacity:.5}.ans.pick{opacity:1;outline:8px solid var(--gold)}
@@ -60,7 +63,7 @@ ul.rules li{margin:.4em 0}
 .pl .m{font-size:1.8em}
 .pl.p1{height:6.5em}.pl.p2{height:5em;background:linear-gradient(#e8e8e8,#9aa)}.pl.p3{height:4em;background:linear-gradient(#e0a070,#8a5530)}
 .wait{margin:.5em;font-size:.85em;opacity:.95}
-@media (orientation:landscape){.qwrap{display:grid;grid-template-columns:1fr 1.1fr;grid-template-rows:minmax(0,1fr);gap:14px;align-items:stretch}.grid{grid-template-rows:1fr 1fr;height:100%}}
+@media (orientation:landscape){.qwrap{display:grid;grid-template-columns:1fr 1.1fr;grid-template-rows:minmax(0,1fr);gap:14px;align-items:stretch}.grid{grid-template-rows:repeat(2,minmax(0,1fr));height:100%}}
 @media (prefers-reduced-motion:reduce){.row{transition:none}.ans.ok{animation:none}}
 </style>
 </head>
@@ -95,6 +98,21 @@ const Q=[
 ];
 const DUR={rules:30,start:5,ready:4,question:20,explain:45,rank:15},FAST=7;
 const SH=['▲','◆','●','■'];
+/* ---------- українські переноси (м’які дефіси) ---------- */
+const VOW='аеєиіїоуюя',TAIL='ь’\'',SHY='\u00AD';
+function syl(w){const c=[...w],low=c.map(x=>x.toLowerCase()),v=[];
+ low.forEach((x,i)=>{if(VOW.includes(x))v.push(i)});
+ const cuts=[];
+ for(let t=0;t<v.length-1;t++){const i=v[t],j=v[t+1],u=[];
+  for(let k=i+1;k<j;k++){if(TAIL.includes(low[k])&&u.length)u[u.length-1].e=k+1;else u.push({s:k,e:k+1})}
+  let k;
+  if(u.length===0)k=j;
+  else if(u.length===1)k=u[0].s;
+  else if(u.length===2){const a=low[u[0].s],b=low[u[1].s];k=('рл'.includes(b)&&!'йрлмн'.includes(a))?u[0].s:u[1].s}
+  else k=u[1].s;
+  if(k>=2&&c.length-k>=2&&!TAIL.includes(low[k])&&!'’\''.includes(low[k+1]))cuts.push(k)}
+ let out='';c.forEach((x,i)=>{if(cuts.includes(i))out+=SHY;out+=x});return out}
+const hy=t=>String(t).replace(/[А-Яа-яЇїІіЄєҐґ’']+/g,w=>w.length<5?w:syl(w));
 let game={phase:'lobby',q:0,t0:0,seed:1},players=[],me=null,isHost=false,urls=[],needCode=false,msg='',lastKey='',fired='';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -108,20 +126,23 @@ const sorted=(l,f)=>[...l].sort((a,b)=>f(b)-f(a)||a.name.localeCompare(b.name));
 /* ---------- зв’язок із сервером ---------- */
 const HOSTPAGE=location.pathname==='/host',LOCAL=['localhost','127.0.0.1','[::1]'].includes(location.hostname);
 function hostTok(){try{return localStorage.getItem('kq_host')||''}catch(e){return ''}}
-async function hostLogin(){const c=$('#hc').value;try{const r=await fetch('/host/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:c})});const j=await r.json();if(r.ok){try{localStorage.setItem('kq_host',j.token||'local')}catch(e){}isHost=true;msg=''}else msg=j.error||'Невірний код'}catch(e){msg='Немає зв’язку із сервером'}update(true)}
+async function hostLogin(){const c=$('#hc').value;try{const r=await fetch('/host/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:c})});const j=await r.json();if(r.ok){try{localStorage.setItem('kq_host',j.token||'local')}catch(e){}isHost=true;msg='';connect()}else msg=j.error||'Невірний код'}catch(e){msg='Немає зв’язку із сервером'}update(true)}
+let confirmEnd=false;
 let off=0;const now=()=>Date.now()+off;
 async function api(p,b){try{const r=await fetch(p,{method:'POST',headers:{'Content-Type':'application/json','x-host-token':hostTok()},body:JSON.stringify(b||{})});if(r.status===403&&p.startsWith('/host')){try{localStorage.removeItem('kq_host')}catch(e){}isHost=LOCAL&&!needCode}if(!r.ok){const j=await r.json().catch(()=>({}));msg=j.error||'Помилка';update(true)}}catch(e){msg='Немає зв’язку із сервером';update(true)}}
 function join(){const n=$('#nm').value.trim().slice(0,20);if(!n){$('#nm').focus();return}msg='';api('/join',{id:myId(),name:n})}
 function answer(pos){if(!me||me.ans[game.q]!==undefined||game.phase!=='question')return;api('/answer',{id:myId(),idx:view(game.q).ord[pos]})}
-function connect(){const es=new EventSource('/events');
- es.onmessage=e=>{const s=JSON.parse(e.data);off=s.now-Date.now();needCode=!!s.needCode;urls=LOCAL?(s.urls||[]):[location.origin];isHost=!!hostTok()||(LOCAL&&!needCode);game=s.game;players=s.players.map(d=>({ans:{},pts:{},score:0,name:'?',...d}));me=players.find(p=>p.id===myId())||null;update()};
+let es;
+function connect(){if(es)es.close();
+ es=new EventSource('/events'+((hostTok()||LOCAL)?'?h=1&t='+encodeURIComponent(hostTok()):''));
+ es.onmessage=e=>{const s=JSON.parse(e.data);if(s.game.phase!==game.phase||s.game.q!==game.q)confirmEnd=false;off=s.now-Date.now();needCode=!!s.needCode;urls=LOCAL?(s.urls||[]):[location.origin];isHost=!!hostTok()||(LOCAL&&!needCode);game=s.game;players=s.players.map(d=>({ans:{},pts:{},score:0,name:'?',...d}));me=players.find(p=>p.id===myId())||null;update()};
  es.onerror=()=>{msg='Зв’язок із сервером втрачено, перепідключаємося…';update(true)}}
 
 /* ---------- екрани ---------- */
 function key(){let k=game.phase+'|'+game.q;
  if(game.phase==='lobby')k+='|'+players.map(p=>p.id).join()+'|'+!!me+msg;
  if(game.phase==='question'&&me)k+='|'+(me.ans[game.q]);
- return k+'|'+isHost}
+ return k+'|'+isHost+'|'+confirmEnd}
 function update(force){const k=key();if(force||k!==lastKey){lastKey=k;render()}tick()}
 function hostBtn(t,fn){return isHost?`<button class="btn" id="hb">${t}</button>`:''}
 function render(){const a=$('#app'),p=game.phase,q=Q[game.q];let h='';
@@ -148,15 +169,15 @@ function render(){const a=$('#app'),p=game.phase,q=Q[game.q];let h='';
  }else if(p==='question'){
   const v=view(game.q),ch=me&&me.ans[game.q],done=ch!==undefined;
   h=`<div class="top"><span class="note">Питання ${game.q+1} з ${Q.length}</span><span class="timer" id="tn" role="timer"></span></div><div class="barw"><div id="bar"></div></div>
-  <div class="qwrap"><div class="ql">${q.i}<div class="qt">${q.q}</div></div><div class="grid">`+
-  v.ord.map((idx,pos)=>`<button class="ans c${v.col[pos]}${ch===idx?' pick':''}" data-p="${pos}" ${(done||!me)?'disabled':''}><span class="sh" aria-hidden="true">${SH[pos]}</span>${q.a[idx]}</button>`).join('')+`</div></div>`+
+  <div class="qwrap"><div class="ql">${q.i}<div class="qt">${hy(q.q)}</div></div><div class="grid">`+
+  v.ord.map((idx,pos)=>`<button class="ans c${v.col[pos]}${ch===idx?' pick':''}" data-p="${pos}" ${(done||!me)?'disabled':''}><span class="sh" aria-hidden="true">${SH[pos]}</span><span class="tx">${hy(q.a[idx])}</span></button>`).join('')+`</div></div>`+
   (done?`<p class="wait">✅ Відповідь прийнято! Чекаємо на інших…</p>`:(me?'':`<p class="wait">Ви дивитеся як глядач. Приєднатися можна в лобі.</p>`));
  }else if(p==='explain'){
   const v=view(game.q),pos=v.ord.indexOf(0),got=me&&me.pts[game.q];
   h=`<div class="top"><span class="note">Питання ${game.q+1} з ${Q.length}</span><span class="timer" id="tn" role="timer"></span></div>
-  <div class="ans c${v.col[pos]}" style="justify-content:center;margin:.3em 0"><span class="sh" aria-hidden="true">${SH[pos]}</span>✅ ${q.a[0]}</div>
+  <div class="ans c${v.col[pos]}" style="justify-content:center;margin:.3em 0"><span class="sh" aria-hidden="true">${SH[pos]}</span><span class="tx">✅ ${hy(q.a[0])}</span></div>
   ${me?`<p><span class="big">${got>0?'+'+got:'0'}</span> балів${me.ans[game.q]===undefined?' (ви не встигли відповісти)':me.ans[game.q]===0?' — правильно! 🎉':' — цього разу не вгадали'}</p>`:''}
-  <div class="card"><h2>Чому так?</h2><p style="text-align:left">${q.e}</p></div>${hostBtn('Далі ▶')}`;
+  <div class="card"><h2>Чому так?</h2><p style="text-align:left">${hy(q.e)}</p></div>${hostBtn('Далі ▶')}`;
  }else if(p==='rank'){
   h=`<div class="top"><h1>🏆 Рейтинг</h1><span class="timer" id="tn" role="timer"></span></div><div class="rank" id="rk"></div>${hostBtn('Далі ▶')}`;
  }else if(p==='final'){
@@ -164,7 +185,10 @@ function render(){const a=$('#app'),p=game.phase,q=Q[game.q];let h='';
   h=`<h1>🎊 Вітаємо переможців! 🎊</h1><div class="pod">${pl(1)}${pl(0)}${pl(2)}</div><div class="card"><h2>Усі результати</h2><div class="res">${s.map((x,i)=>`<div style="display:flex;justify-content:space-between;gap:1em;padding:.15em .3em;${me&&x.id===me.id?'color:var(--gold);font-weight:800':''}"><span>${i+1}. ${esc(x.name)}</span><b>${x.score}</b></div>`).join('')}</div></div>${hostBtn('Нова гра 🔄')}`;
   confetti();
  }
+ if(isHost&&!['lobby','final','closed'].includes(p)){h+=confirmEnd?`<div class="endrow"><span>Завершити квіз для всіх?</span><button class="btn sm" id="ey">Так, завершити</button><button class="btn sm" id="en">Ні</button></div>`:`<button class="btn sm" id="eb">Завершити квіз</button>`}
+ if(p==='closed')h=`<h1>🔒 Квіз завершено</h1><div class="card"><p>Ведучий вийшов із сайту, тому сесію закрито.<br>Дякуємо за гру!</p></div>`;
  a.innerHTML=h;
+ {const eb=$('#eb'),ey=$('#ey'),en=$('#en');if(eb)eb.onclick=()=>{confirmEnd=true;update(true)};if(en)en.onclick=()=>{confirmEnd=false;update(true)};if(ey)ey.onclick=()=>{confirmEnd=false;api('/host/end')}}
  const hb=$('#hb');if(hb)hb.onclick=()=>api(p==='final'?'/host/reset':'/host/next');
  const jn=$('#jn');if(jn){jn.onclick=join;$('#nm').onkeydown=e=>{if(e.key==='Enter')join()}}
  document.querySelectorAll('.ans[data-p]').forEach(b=>b.onclick=()=>answer(+b.dataset.p));
@@ -173,7 +197,12 @@ function render(){const a=$('#app'),p=game.phase,q=Q[game.q];let h='';
 function over(a){const r=a.getBoundingClientRect();for(const e of a.querySelectorAll('*')){const b=e.getBoundingClientRect();if(b.height&&(b.bottom>r.bottom-3||b.right>r.right+1))return true}return false}
 function fit(rank){const a=$('#app');let fs=Math.max(18,Math.min(56,Math.min(innerWidth*.02,innerHeight*.04)+10));
  for(;;){a.style.fontSize=fs+'px';if(rank)drawRank(false);if(!over(a)||fs<=9)break;fs-=1}
- if(rank)drawRank(true)}
+ if(rank)drawRank(true);
+ fitAns()}
+function fitAns(){const bs=[...document.querySelectorAll('.ans[data-p]')];if(!bs.length)return;
+ let fs=parseFloat($('#app').style.fontSize)||20;
+ const bad=()=>bs.some(b=>b.scrollHeight>b.clientHeight+1||b.scrollWidth>b.clientWidth+1);
+ for(;;){bs.forEach(b=>b.style.fontSize=fs+'px');if(!bad()||fs<=9)break;fs-=1}}
 addEventListener('resize',()=>update(true));
 let rt;function drawRank(anim){clearTimeout(rt);const q=game.q,H=Math.round(parseFloat($('#app').style.fontSize)*2.4);
  const cur=sorted(players,x=>x.score),prev=sorted(players,x=>x.score-((x.pts||{})[q]||0));
