@@ -11,12 +11,36 @@ const PORT = process.env.PORT || 3000;
 const HOST_CODE = process.env.HOST_CODE || '';
 const TOKEN = HOST_CODE ? crypto.createHash('sha256').update('kq|' + HOST_CODE).digest('hex') : '';
 const NQ = 10;                 // кількість питань
-const FAST = 7;                // «швидка» відповідь — перші 7 секунд
+const FAST = 5;                // «швидка» відповідь — перші 5 секунд
 const DUR = { rules: 30, start: 5, ready: 4, question: 20, explain: 45, rank: 15 };
 
 let game = { phase: 'lobby', q: 0, t0: Date.now(), seed: 1 };
 let players = {};
 const clients = new Set();
+const hostConns = new Set();          // відкриті підключення ведучого
+const HOST_GRACE_MS = 30000;          // скільки чекаємо, якщо ведучий зник (оновлення сторінки тощо)
+let closeTimer = null;
+
+function hostArrived(res) {
+  hostConns.add(res);
+  clearTimeout(closeTimer);
+  if (game.phase === 'closed') {      // ведучий повернувся — починаємо з чистого лобі
+    players = {};
+    game = { phase: 'lobby', q: 0, t0: Date.now(), seed: 1 };
+  }
+}
+function hostLeft(res) {
+  hostConns.delete(res);
+  if (hostConns.size === 0 && game.phase !== 'final' && game.phase !== 'closed') {
+    clearTimeout(closeTimer);
+    closeTimer = setTimeout(() => {
+      if (hostConns.size === 0 && game.phase !== 'final') {
+        game = { phase: 'closed', q: 0, t0: Date.now(), seed: 1 };
+        broadcast();
+      }
+    }, HOST_GRACE_MS);
+  }
+}
 
 function urls() {
   const out = [];
@@ -82,15 +106,18 @@ const server = http.createServer(async (req, res) => {
   const url = req.url.split('?')[0];
 
   if (req.method === 'GET' && url === '/events') {
+    const qs = new URL(req.url, 'http://x').searchParams;
+    const asHost = qs.get('h') === '1' && (HOST_CODE ? qs.get('t') === TOKEN : isLocal(req));
     res.writeHead(200, {
       'Content-Type': 'text/event-stream',
       'Cache-Control': 'no-cache',
       'X-Accel-Buffering': 'no',
       Connection: 'keep-alive',
     });
+    if (asHost) hostArrived(res);
     res.write('data: ' + snapshot() + '\n\n');
     clients.add(res);
-    req.on('close', () => clients.delete(res));
+    req.on('close', () => { clients.delete(res); if (asHost) hostLeft(res); });
     return;
   }
 
@@ -107,6 +134,7 @@ const server = http.createServer(async (req, res) => {
       const id = String(b.id || '').slice(0, 40);
       const name = String(b.name || '').trim().slice(0, 20);
       if (!id || !name) return send(res, 400, { error: 'Введіть ім’я' });
+      if (game.phase === 'closed') return send(res, 409, { error: 'Сесію завершено' });
       if (players[id]) { players[id].name = name; broadcast(); return send(res, 200, { ok: 1 }); }
       if (game.phase !== 'lobby') return send(res, 409, { error: 'Гра вже триває. Дочекайтеся нової гри.' });
       players[id] = { id, name, score: 0, ans: {}, pts: {} };
@@ -139,9 +167,12 @@ const server = http.createServer(async (req, res) => {
       return send(res, 403, { error: 'Невірний код' });
     }
 
-    if (url === '/host/next' || url === '/host/reset') {
+    if (url === '/host/next' || url === '/host/reset' || url === '/host/end') {
       if (!isHostReq(req)) return send(res, 403, { error: 'Лише ведучий' });
-      if (url === '/host/next') next();
+      if (url === '/host/end') {
+        if (!['lobby', 'final', 'closed'].includes(game.phase)) { game = { ...game, phase: 'final', t0: Date.now() }; broadcast(); }
+      }
+      else if (url === '/host/next') next();
       else { players = {}; game = { phase: 'lobby', q: 0, t0: Date.now(), seed: 1 }; broadcast(); }
       return send(res, 200, { ok: 1 });
     }
