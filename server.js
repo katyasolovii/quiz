@@ -136,7 +136,6 @@ const server = http.createServer(async (req, res) => {
       if (!id || !name) return send(res, 400, { error: 'Введіть ім’я' });
       if (game.phase === 'closed') return send(res, 409, { error: 'Сесію завершено' });
       if (players[id]) { players[id].name = name; broadcast(); return send(res, 200, { ok: 1 }); }
-      if (game.phase !== 'lobby') return send(res, 409, { error: 'Гра вже триває. Дочекайтеся нової гри.' });
       players[id] = { id, name, score: 0, ans: {}, pts: {} };
       broadcast();
       return send(res, 200, { ok: 1 });
