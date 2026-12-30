@@ -59,9 +59,10 @@ ul.rules li{margin:.4em 0}
 .row .chg.dn{color:#ff9a9a}
 .row .sc{font-weight:900}
 .pod{display:flex;align-items:flex-end;justify-content:center;gap:10px;margin:.6em 0}
-.pl{flex:1;max-width:300px;border:4px solid #fff;border-radius:18px 18px 0 0;padding:.3em;background:linear-gradient(#ffd166,#c8821a);color:#3a0d0d;font-weight:800;overflow:hidden}
+.pl{flex:1;max-width:300px;border:4px solid #fff;border-radius:18px 18px 0 0;padding:.3em;background:linear-gradient(#ffd166,#c8821a);color:#3a0d0d;font-weight:800;min-width:0;overflow-wrap:anywhere}
 .pl .m{font-size:1.8em}
-.pl.p1{height:6.5em}.pl.p2{height:5em;background:linear-gradient(#e8e8e8,#9aa)}.pl.p3{height:4em;background:linear-gradient(#e0a070,#8a5530)}
+.pl.p1{min-height:7.6em}.pl.p2{min-height:6.6em;background:linear-gradient(#e8e8e8,#9aa)}.pl.p3{min-height:5.8em;background:linear-gradient(#e0a070,#8a5530)}
+#app.fin{overflow-y:auto;-webkit-overflow-scrolling:touch}
 .wait{margin:.5em;font-size:.85em;opacity:.95}
 @media (orientation:landscape){.qwrap{display:grid;grid-template-columns:1fr 1.1fr;grid-template-rows:minmax(0,1fr);gap:14px;align-items:stretch}.grid{grid-template-rows:repeat(2,minmax(0,1fr));height:100%}}
 @media (prefers-reduced-motion:reduce){.row{transition:none}.ans.ok{animation:none}}
@@ -200,6 +201,7 @@ function render(){const a=$('#app'),p=game.phase,q=Q[game.q];let h='';
  if(isHost&&!['lobby','final','closed'].includes(p)){h+=confirmEnd?`<div class="endrow"><span>Завершити квіз для всіх?</span><button class="btn sm" id="ey">Так, завершити</button><button class="btn sm" id="en">Ні</button></div>`:`<button class="btn sm" id="eb">Завершити квіз</button>`}
  if(p==='closed')h=`<h1>🔒 Квіз завершено</h1><div class="card"><p>Ведучий вийшов із сайту, тому сесію закрито.<br>Дякуємо за гру!</p></div>`;
  const keep=['nm','hc'].map(id=>{const e=document.getElementById(id);return e?[id,e.value,document.activeElement===e]:null}).filter(Boolean);
+ const st=a.classList.contains('fin')?a.scrollTop:0;a.classList.toggle('fin',p==='final');
  a.innerHTML=h;
  keep.forEach(([id,v,f])=>{const e=document.getElementById(id);if(e){e.value=v;if(f)e.focus()}});
  {const eb=$('#eb'),ey=$('#ey'),en=$('#en');if(eb)eb.onclick=()=>{confirmEnd=true;update(true)};if(en)en.onclick=()=>{confirmEnd=false;update(true)};if(ey)ey.onclick=()=>{confirmEnd=false;api('/host/end')}}
@@ -207,10 +209,12 @@ function render(){const a=$('#app'),p=game.phase,q=Q[game.q];let h='';
  const jn=$('#jn');if(jn){jn.onclick=join;$('#nm').onkeydown=e=>{if(e.key==='Enter')join()}}
  document.querySelectorAll('.ans[data-p]').forEach(b=>b.onclick=()=>answer(+b.dataset.p));
  fit(p==='rank');
+ a.scrollTop=st;
 }
 function over(a){const ql=a.querySelector('.ql');if(ql&&ql.scrollHeight>ql.clientHeight+1)return true;const r=a.getBoundingClientRect();for(const e of a.querySelectorAll('*')){const b=e.getBoundingClientRect();if(b.height&&(b.bottom>r.bottom-3||b.right>r.right+1))return true}return false}
 function fit(rank){const a=$('#app');let fs=Math.max(18,Math.min(56,Math.min(innerWidth*.02,innerHeight*.04)+10));
- for(;;){a.style.fontSize=fs+'px';if(rank)drawRank(false);if(!over(a)||fs<=9)break;fs-=1}
+ const min=a.classList.contains('fin')?16:9;a.scrollTop=0;
+ for(;;){a.style.fontSize=fs+'px';if(rank)drawRank(false);if(!over(a)||fs<=min)break;fs-=1}
  if(rank)drawRank(true);
  fitAns()}
 function fitAns(){const bs=[...document.querySelectorAll('.ans[data-p]')];if(!bs.length)return;
