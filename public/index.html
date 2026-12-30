@@ -65,6 +65,11 @@ ul.rules li{margin:.4em 0}
 .wait{margin:.5em;font-size:.85em;opacity:.95}
 @media (orientation:landscape){.qwrap{display:grid;grid-template-columns:1fr 1.1fr;grid-template-rows:minmax(0,1fr);gap:14px;align-items:stretch}.grid{grid-template-rows:repeat(2,minmax(0,1fr));height:100%}}
 @media (prefers-reduced-motion:reduce){.row{transition:none}.ans.ok{animation:none}}
+.ans.view[disabled]{opacity:1;cursor:default}
+#app>.pgrid{flex:1 1 0;min-height:0;margin:.3em 0}
+.pgrid{grid-template-rows:repeat(2,minmax(0,1fr));height:auto}
+.pgrid .sh{font-size:1.15em}
+@media (orientation:portrait){.pgrid{grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(4,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -130,24 +135,30 @@ async function hostLogin(){const c=$('#hc').value;try{const r=await fetch('/host
 let confirmEnd=false;
 let off=0;const now=()=>Date.now()+off;
 async function api(p,b){try{const r=await fetch(p,{method:'POST',headers:{'Content-Type':'application/json','x-host-token':hostTok()},body:JSON.stringify(b||{})});if(r.status===403&&p.startsWith('/host')){try{localStorage.removeItem('kq_host')}catch(e){}isHost=LOCAL&&!needCode}if(!r.ok){const j=await r.json().catch(()=>({}));msg=j.error||'Помилка';update(true)}}catch(e){msg='Немає зв’язку із сервером';update(true)}}
-function join(){const n=$('#nm').value.trim().slice(0,20);if(!n){$('#nm').focus();return}msg='';api('/join',{id:myId(),name:n})}
+let rejoining=false;function savedName(){try{return localStorage.getItem('kq_name')||''}catch(e){return ''}}
+function join(){const n=$('#nm').value.trim().slice(0,20);if(!n){$('#nm').focus();return}msg='';try{localStorage.setItem('kq_name',n)}catch(e){}api('/join',{id:myId(),name:n})}
 function answer(pos){if(!me||me.ans[game.q]!==undefined||game.phase!=='question')return;api('/answer',{id:myId(),idx:view(game.q).ord[pos]})}
 let es;
 function connect(){if(es)es.close();
  es=new EventSource('/events'+((hostTok()||LOCAL)?'?h=1&t='+encodeURIComponent(hostTok()):''));
- es.onmessage=e=>{const s=JSON.parse(e.data);if(s.game.phase!==game.phase||s.game.q!==game.q)confirmEnd=false;off=s.now-Date.now();needCode=!!s.needCode;urls=LOCAL?(s.urls||[]):[location.origin];isHost=!!hostTok()||(LOCAL&&!needCode);game=s.game;players=s.players.map(d=>({ans:{},pts:{},score:0,name:'?',...d}));me=players.find(p=>p.id===myId())||null;update()};
+ es.onmessage=e=>{const s=JSON.parse(e.data);if(s.game.phase!==game.phase||s.game.q!==game.q){confirmEnd=false;msg=''}off=s.now-Date.now();needCode=!!s.needCode;urls=LOCAL?(s.urls||[]):[location.origin];isHost=!!hostTok()||(LOCAL&&!needCode);game=s.game;players=s.players.map(d=>({ans:{},pts:{},score:0,name:'?',...d}));me=players.find(p=>p.id===myId())||null;
+  if(!me&&!HOSTPAGE&&!isHost&&savedName()&&s.game.phase!=='closed'&&!rejoining){rejoining=true;api('/join',{id:myId(),name:savedName()});setTimeout(()=>{rejoining=false},4000)}
+  update()};
  es.onerror=()=>{msg='Зв’язок із сервером втрачено, перепідключаємося…';update(true)}}
 
 /* ---------- екрани ---------- */
 function key(){let k=game.phase+'|'+game.q;
  if(game.phase==='lobby')k+='|'+players.map(p=>p.id).join()+'|'+!!me+msg;
  if(game.phase==='question'&&me)k+='|'+(me.ans[game.q]);
- return k+'|'+isHost+'|'+confirmEnd}
+ if(game.phase==='question'&&isHost)k+='|'+players.filter(x=>x.ans[game.q]!==undefined).length+'|'+players.length;
+ return k+'|'+isHost+'|'+confirmEnd+'|'+!!me}
 function update(force){const k=key();if(force||k!==lastKey){lastKey=k;render()}tick()}
 function hostBtn(t,fn){return isHost?`<button class="btn" id="hb">${t}</button>`:''}
 function render(){const a=$('#app'),p=game.phase,q=Q[game.q];let h='';
  if(HOSTPAGE&&!isHost){a.innerHTML=`<h1>🔑 Вхід для ведучого</h1><div class="card"><p>Введіть код ведучого:</p><input id="hc" type="password" autocomplete="off" aria-label="Код ведучого"><br><button class="btn" id="hl">Увійти</button>${msg?`<p class="note">${esc(msg)}</p>`:''}</div>`;$('#hl').onclick=hostLogin;$('#hc').onkeydown=e=>{if(e.key==='Enter')hostLogin()};fit(false);return}
- if(p==='lobby'){
+ if(!isHost&&!me&&!['lobby','final','closed'].includes(p)){
+  h=`<h1>🎄 Квіз уже триває</h1><div class="card"><p>Введіть ім’я, щоб приєднатися:</p><input id="nm" maxlength="20" autocomplete="off" aria-label="Ваше ім’я"><br><button class="btn" id="jn">Приєднатися</button>${msg?`<p class="note">${esc(msg)}</p>`:''}</div>`;
+ }else if(p==='lobby'){
   h=`<h1>🎄 Новорічний квіз про українські новорічні традиції 🎄</h1><div class="card">`;
   if(!me)h+=`<p>Введіть своє ім’я:</p><input id="nm" maxlength="20" autocomplete="off" aria-label="Ваше ім’я"><br><button class="btn" id="jn">Приєднатися</button>`;
   else h+=`<p>Ви в грі, <b>${esc(me.name)}</b>! ✅<br><span class="note">Чекайте, поки ведучий почне квіз.</span></p>`;
@@ -168,10 +179,11 @@ function render(){const a=$('#app'),p=game.phase,q=Q[game.q];let h='';
   h=`<h1 style="margin-top:20vh">⭐ Готові? Наступне питання! ⭐</h1>`;
  }else if(p==='question'){
   const v=view(game.q),ch=me&&me.ans[game.q],done=ch!==undefined;
-  h=`<div class="top"><span class="note">Питання ${game.q+1} з ${Q.length}</span><span class="timer" id="tn" role="timer"></span></div><div class="barw"><div id="bar"></div></div>
-  <div class="qwrap"><div class="ql">${q.i}<div class="qt">${hy(q.q)}</div></div><div class="grid">`+
-  v.ord.map((idx,pos)=>`<button class="ans c${v.col[pos]}${ch===idx?' pick':''}" data-p="${pos}" ${(done||!me)?'disabled':''}><span class="sh" aria-hidden="true">${SH[pos]}</span><span class="tx">${hy(q.a[idx])}</span></button>`).join('')+`</div></div>`+
-  (done?`<p class="wait">✅ Відповідь прийнято! Чекаємо на інших…</p>`:(me?'':`<p class="wait">Ви дивитеся як глядач. Приєднатися можна в лобі.</p>`));
+  const btns=v.ord.map((idx,pos)=>`<button class="ans c${v.col[pos]}${ch===idx?' pick':''}${isHost?' view':''}" data-p="${pos}" ${(done||!me||isHost)?'disabled':''}><span class="sh" aria-hidden="true">${SH[pos]}</span><span class="tx">${hy(q.a[idx])}</span></button>`).join('');
+  const nans=players.filter(x=>x.ans[game.q]!==undefined).length;
+  const top=`<div class="top"><span class="note">Питання ${game.q+1} з ${Q.length}${isHost?' · відповіли '+nans+' з '+players.length:''}</span><span class="timer" id="tn" role="timer"></span></div><div class="barw"><div id="bar"></div></div>`;
+  if(isHost)h=top+`<div class="qwrap"><div class="ql">${q.i}<div class="qt">${hy(q.q)}</div></div><div class="grid">${btns}</div></div>`;
+  else h=top+`<div class="grid pgrid">${btns}</div>`+(done?`<p class="wait">✅ Відповідь прийнято! Чекаємо на інших…</p>`:(msg?`<p class="wait">${esc(msg)}</p>`:''));
  }else if(p==='explain'){
   const v=view(game.q),pos=v.ord.indexOf(0),got=me&&me.pts[game.q];
   h=`<div class="top"><span class="note">Питання ${game.q+1} з ${Q.length}</span><span class="timer" id="tn" role="timer"></span></div>
@@ -187,23 +199,26 @@ function render(){const a=$('#app'),p=game.phase,q=Q[game.q];let h='';
  }
  if(isHost&&!['lobby','final','closed'].includes(p)){h+=confirmEnd?`<div class="endrow"><span>Завершити квіз для всіх?</span><button class="btn sm" id="ey">Так, завершити</button><button class="btn sm" id="en">Ні</button></div>`:`<button class="btn sm" id="eb">Завершити квіз</button>`}
  if(p==='closed')h=`<h1>🔒 Квіз завершено</h1><div class="card"><p>Ведучий вийшов із сайту, тому сесію закрито.<br>Дякуємо за гру!</p></div>`;
+ const keep=['nm','hc'].map(id=>{const e=document.getElementById(id);return e?[id,e.value,document.activeElement===e]:null}).filter(Boolean);
  a.innerHTML=h;
+ keep.forEach(([id,v,f])=>{const e=document.getElementById(id);if(e){e.value=v;if(f)e.focus()}});
  {const eb=$('#eb'),ey=$('#ey'),en=$('#en');if(eb)eb.onclick=()=>{confirmEnd=true;update(true)};if(en)en.onclick=()=>{confirmEnd=false;update(true)};if(ey)ey.onclick=()=>{confirmEnd=false;api('/host/end')}}
  const hb=$('#hb');if(hb)hb.onclick=()=>api(p==='final'?'/host/reset':'/host/next');
  const jn=$('#jn');if(jn){jn.onclick=join;$('#nm').onkeydown=e=>{if(e.key==='Enter')join()}}
  document.querySelectorAll('.ans[data-p]').forEach(b=>b.onclick=()=>answer(+b.dataset.p));
  fit(p==='rank');
 }
-function over(a){const r=a.getBoundingClientRect();for(const e of a.querySelectorAll('*')){const b=e.getBoundingClientRect();if(b.height&&(b.bottom>r.bottom-3||b.right>r.right+1))return true}return false}
+function over(a){const ql=a.querySelector('.ql');if(ql&&ql.scrollHeight>ql.clientHeight+1)return true;const r=a.getBoundingClientRect();for(const e of a.querySelectorAll('*')){const b=e.getBoundingClientRect();if(b.height&&(b.bottom>r.bottom-3||b.right>r.right+1))return true}return false}
 function fit(rank){const a=$('#app');let fs=Math.max(18,Math.min(56,Math.min(innerWidth*.02,innerHeight*.04)+10));
  for(;;){a.style.fontSize=fs+'px';if(rank)drawRank(false);if(!over(a)||fs<=9)break;fs-=1}
  if(rank)drawRank(true);
  fitAns()}
 function fitAns(){const bs=[...document.querySelectorAll('.ans[data-p]')];if(!bs.length)return;
- let fs=parseFloat($('#app').style.fontSize)||20;
+ const pg=!!document.querySelector('.pgrid');
+ let fs=Math.min((parseFloat($('#app').style.fontSize)||20)*(pg?1.7:1.15),pg?Math.max(innerWidth,innerHeight)*.06:60);
  const bad=()=>bs.some(b=>b.scrollHeight>b.clientHeight+1||b.scrollWidth>b.clientWidth+1);
  for(;;){bs.forEach(b=>b.style.fontSize=fs+'px');if(!bad()||fs<=9)break;fs-=1}}
-addEventListener('resize',()=>update(true));
+addEventListener('resize',()=>{const f=document.activeElement;if(f&&f.tagName==='INPUT')return;fit(game.phase==='rank')});
 let rt;function drawRank(anim){clearTimeout(rt);const q=game.q,H=Math.round(parseFloat($('#app').style.fontSize)*2.4);
  const cur=sorted(players,x=>x.score),prev=sorted(players,x=>x.score-((x.pts||{})[q]||0));
  const box=$('#rk');box.style.height=cur.length*(H+8)+'px';
